@@ -142,9 +142,13 @@ Format-specific wire schemas (`container.xml`, OPF, nav) stay beside their parse
 
 ## Development
 
+The Makefile wraps the usual commands (`make help` lists all targets):
+
 ```sh
-go build -o epub2md ./cmd/epub2md
-go test ./...
-go vet ./...
-gofmt -l .
+make build   # go build -o epub2md ./cmd/epub2md
+make test    # go test ./...
+make vet     # go vet ./...
+make fmt     # gofmt -l -w .
+make lint    # golangci-lint (v2 config in .golangci.yml, installed into .bin/)
+make ci      # vet + test + lint
 ```

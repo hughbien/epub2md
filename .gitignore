@@ -29,6 +29,10 @@ go.work.sum
 # env file
 .env
 
+# build and lint artifacts
+/epub2md
+/.bin/
+
 # Editor/IDE
 # .idea/
 # .vscode/
