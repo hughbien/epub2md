@@ -41,8 +41,8 @@ Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown `st
 * Side-effect-only flags collapse in the shell: `Quiet` picks `io.Discard` vs `os.Stderr`, `Output`
   picks the destination writer. `Images` is the exception — the renderer needs to know refs are
   emitted and the shell needs the directory.
-* `main` is `os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))` and nothing more; `run` takes writers
-  so tests can assert output and exit codes without spawning a process.
+* `main` is `os.Exit(run(os.Args[1:], os.Stderr))` and nothing more; `run` takes its writers as
+  parameters and returns the exit code, so tests assert both without spawning a process.
 
 ## CLI rules
 
