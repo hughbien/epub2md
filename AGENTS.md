@@ -24,7 +24,8 @@ Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown `st
 
 | Path | Role | May do I/O? |
 | ---- | ---- | ---- |
-| `cmd/epub2md/` | shell: flags, files, image extraction, stderr progress, exit codes | yes |
+| `cmd/epub2md/` | entry point only: `main` hands `os.Args` to `cli.Run` | no |
+| `internal/cli/` | shell: flags, files, image extraction, stderr progress, exit codes | yes |
 | `internal/model/` | shared values: `Options`, `Book`, `Chapter`, `Node`, `TOCEntry` | no |
 | `internal/epub/` | container reading: zip, `container.xml`, OPF, NCX/nav | only `epub.go`, `zip.go` |
 | `internal/convert/` | XHTML → `[]model.Node` → Markdown | no |
@@ -41,8 +42,9 @@ Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown `st
 * Side-effect-only flags collapse in the shell: `Quiet` picks `io.Discard` vs `os.Stderr`, `Output`
   picks the destination writer. `Images` is the exception — the renderer needs to know refs are
   emitted and the shell needs the directory.
-* `main` is `os.Exit(run(os.Args[1:], os.Stderr))` and nothing more; `run` takes its writers as
-  parameters and returns the exit code, so tests assert both without spawning a process.
+* `main` is `os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr))` and nothing more; `cli.Run`
+  takes its writers as parameters and returns the exit code, so tests assert both without
+  spawning a process.
 
 ## CLI rules
 
@@ -51,6 +53,8 @@ Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown `st
 * Exit `1` is an invalid or unreadable epub: wrap a sentinel such as `epub.ErrInvalid` with `%w`
   and classify with `errors.Is`.
 * `flag` has no alias support: register `-o` and `--output` separately against the same field.
+* `flag` stops at the first positional argument; the shell pulls positionals out and resumes
+  parsing around them so the README's `book.epub -o out.md` order works.
 * Stdlib only. No third-party flag, CLI, or epub libraries.
 
 ## EPUB gotchas
@@ -86,4 +90,4 @@ Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown `st
 * Pure layers need no filesystem: inline raw-string fixtures for XML, `reflect.DeepEqual` for node
   trees, golden files in `testdata/` for Markdown.
 * One integration test reads a real sample epub from `testdata/`.
-* Shell tests call `run` with in-memory writers and assert exit codes.
+* Shell tests call `cli.Run` with in-memory writers and assert exit codes.

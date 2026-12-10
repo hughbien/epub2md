@@ -126,8 +126,8 @@ pure function is one: bytes and values in, values out, no I/O, no global state.
 
 Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown → output file.
 
-* The shell (`cmd/epub2md`) owns flag parsing, opening the epub, extracting images, writing
-  output, progress on stderr, and mapping errors to exit codes.
+* The shell (`internal/cli`, entered from `cmd/epub2md`) owns flag parsing, opening the epub,
+  extracting images, writing output, progress on stderr, and mapping errors to exit codes.
 * The core never touches `*os.File` or a `flag.FlagSet`. Parsers take `[]byte` and return
   values; renderers take values and return `string`, so each stage is testable on its own.
 * `internal/model` holds the shared representation (the parsed `Options`, the `Book`, the
@@ -137,7 +137,8 @@ Data flows one way: `argv` → `model.Options` → `model.Book` → Markdown →
 ## Project layout
 
 ```
-cmd/epub2md/      # CLI entry point: flags -> model.Options, I/O, exit codes
+cmd/epub2md/      # main: calls cli.Run, nothing else
+internal/cli/     # Shell: flags -> model.Options, I/O, exit codes
 internal/model/   # Shared types: Options, Book, Chapter, Node, TOCEntry
 internal/epub/    # EPUB container parsing (zip, container.xml, OPF, NCX/nav)
 internal/convert/ # XHTML -> Node tree -> Markdown
