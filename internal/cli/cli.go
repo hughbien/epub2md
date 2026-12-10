@@ -127,6 +127,18 @@ func extractImages(images map[string][]byte, dir string) error {
 // stderr, so the caller only has to choose the exit code.
 var errUsage = errors.New("usage")
 
+// flagNames holds each option's names, shorthand first. Parsing and the help
+// printer both read it, so the aliases cannot drift apart.
+var flagNames = struct {
+	Output, Images, TOC, Wrap, Quiet []string
+}{
+	Output: []string{"o", "output"},
+	Images: []string{"i", "images"},
+	TOC:    []string{"t", "toc"},
+	Wrap:   []string{"w", "wrap"},
+	Quiet:  []string{"q", "quiet"},
+}
+
 func parseFlags(args []string, stderr io.Writer) (model.Options, error) {
 	var opts model.Options
 
@@ -134,14 +146,14 @@ func parseFlags(args []string, stderr io.Writer) (model.Options, error) {
 	fs.SetOutput(stderr)
 	fs.Usage = func() {
 		_, _ = fmt.Fprint(stderr, "usage: epub2md [flags] book.epub\n\nflags:\n")
-		fs.PrintDefaults()
+		printFlagDefaults(stderr, fs)
 	}
 
-	stringVar(fs, &opts.Output, []string{"o", "output"}, "write Markdown to `file` instead of stdout")
-	stringVar(fs, &opts.Images, []string{"i", "images"}, "extract images into `dir` (default: drop them)")
-	boolVar(fs, &opts.TOC, []string{"t", "toc"}, "emit a table of contents at the top")
-	intVar(fs, &opts.Wrap, []string{"w", "wrap"}, "hard-wrap paragraphs at `n` columns (0 = no wrapping)")
-	boolVar(fs, &opts.Quiet, []string{"q", "quiet"}, "suppress progress output")
+	stringVar(fs, &opts.Output, flagNames.Output, "write Markdown to `file` instead of stdout")
+	stringVar(fs, &opts.Images, flagNames.Images, "extract images into `dir` (default: drop them)")
+	boolVar(fs, &opts.TOC, flagNames.TOC, "emit a table of contents at the top")
+	intVar(fs, &opts.Wrap, flagNames.Wrap, "hard-wrap paragraphs at `n` columns (0 = no wrapping)")
+	boolVar(fs, &opts.Quiet, flagNames.Quiet, "suppress progress output")
 
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -206,4 +218,28 @@ func intVar(fs *flag.FlagSet, target *int, names []string, usage string) {
 	for _, name := range names {
 		fs.IntVar(target, name, *target, usage)
 	}
+}
+
+// printFlagDefaults prints the flag list. Unlike flag.PrintDefaults, the
+// description lives on the long name only; the shorthand row just points at
+// its long form.
+func printFlagDefaults(stderr io.Writer, fs *flag.FlagSet) {
+	aliases := make(map[string]string)
+	for _, names := range [][]string{
+		flagNames.Output, flagNames.Images, flagNames.TOC, flagNames.Wrap, flagNames.Quiet,
+	} {
+		aliases[names[0]] = names[1]
+	}
+	fs.VisitAll(func(f *flag.Flag) {
+		name, usage := flag.UnquoteUsage(f)
+		line := "  -" + f.Name
+		if name != "" {
+			line += " " + name
+		}
+		if long, ok := aliases[f.Name]; ok {
+			_, _ = fmt.Fprintln(stderr, line+" shorthand for -"+long)
+			return
+		}
+		_, _ = fmt.Fprintf(stderr, "%s\n    \t%s\n", line, strings.ReplaceAll(usage, "\n", "\n    \t"))
+	})
 }

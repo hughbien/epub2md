@@ -258,3 +258,31 @@ func TestParseFlagsInterspersed(t *testing.T) {
 		t.Errorf("parseFlags(two files around a flag) error = %v, want errUsage", err)
 	}
 }
+
+func TestHelpListsAliasesOnce(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := Run([]string{"-h"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("Run(-h) = %d, want 0", code)
+	}
+	help := stderr.String()
+
+	wants := []string{
+		"  -i dir shorthand for -images\n",
+		"  -images dir\n    \textract images into dir (default: drop them)\n",
+		"  -q shorthand for -quiet\n",
+		"  -quiet\n    \tsuppress progress output\n",
+		"  -w n shorthand for -wrap\n",
+		"  -wrap n\n    \thard-wrap paragraphs at n columns (0 = no wrapping)\n",
+	}
+	for _, want := range wants {
+		if !strings.Contains(help, want) {
+			t.Errorf("help misses %q; got:\n%s", want, help)
+		}
+	}
+	if strings.Contains(help, "  -i dir\n    \t") || strings.Contains(help, "  -q\n    \t") {
+		t.Errorf("shorthand still carries a description; got:\n%s", help)
+	}
+	if strings.Count(help, "extract images into dir") != 1 {
+		t.Errorf("description repeated; got:\n%s", help)
+	}
+}
