@@ -87,6 +87,13 @@ Body text as clean Markdown paragraphs...
 
 * Chapters are emitted in spine order (reading order, not file order).
 * Each chapter starts with its original title as a heading when available.
+* Body headings are demoted two levels so the `# ` title and `## ` chapter boundaries stay unique
+  (a chapter's own `<h1>` becomes `###`).
+* Chapters without a table-of-contents label start directly with their body.
+* `--toc` emits a `## Contents` block before the first chapter, nested by table-of-contents depth.
+* Images referenced in body text become `![alt](path)` when `--images` is set; `path` is the
+  image's location inside the epub, mirrored under the extraction directory. Without `--images`
+  images are dropped.
 * Anchor links and internal cross-references are dropped (they are useless outside the epub shell).
 
 ## Use in an agent skill
